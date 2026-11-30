@@ -21,7 +21,7 @@
 | Champ | Détail |
 | :--- | :--- |
 | **Étudiante** | **Imane Mekkaoui** |
-| **Formation** | **Master SDIA** (Sciences des Données et Intelligence Artificielle) |
+| **Formation** | **Master SDIA** (Systèmes Distribués et Intelligence Artificielle) |
 | **Module** | **Systèmes Distribués** |
 | **Établissement** | ENSET Mohammedia — Université Hassan II de Casablanca |
 | **Dépôt GitHub** | [ImaneMekkaoui1/distributed-order-management](https://github.com/ImaneMekkaoui1/distributed-order-management) |
