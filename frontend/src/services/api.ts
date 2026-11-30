@@ -26,6 +26,22 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Auth (Spring Security + JWT)
+export interface AuthSession {
+  token: string;
+  username: string;
+  email: string;
+  role: string;
+  expiresIn: number;
+}
+
+export const authApi = {
+  login: (username: string, password: string) =>
+    api.post<AuthSession>('/auth/login', { username, password }).then((r) => r.data),
+  register: (username: string, email: string, password: string, role = 'ADMIN') =>
+    api.post<AuthSession>('/auth/register', { username, email, password, role }).then((r) => r.data),
+};
+
 // Customers (CQRS)
 export const customerApi = {
   getAll: () => api.get<Customer[]>('/customers/queries').then((r) => r.data),
