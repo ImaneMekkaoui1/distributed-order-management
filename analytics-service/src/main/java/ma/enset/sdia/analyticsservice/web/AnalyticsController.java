@@ -7,7 +7,6 @@ import ma.enset.sdia.analyticsservice.model.WindowAnalyticsDTO;
 import ma.enset.sdia.analyticsservice.streams.OrderAnalyticsTopology;
 import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StoreQueryParameters;
-import org.apache.kafka.streams.state.KeyValueIterator;
 import org.apache.kafka.streams.state.QueryableStoreTypes;
 import org.apache.kafka.streams.state.ReadOnlyWindowStore;
 import org.apache.kafka.streams.state.WindowStoreIterator;
@@ -20,10 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -35,41 +31,44 @@ import java.util.concurrent.TimeUnit;
 public class AnalyticsController {
 
     private final StreamsBuilderFactoryBean streamsBuilderFactoryBean;
+    private final OrderAnalyticsTopology topology;
 
     @GetMapping("/windows")
     public List<WindowAnalyticsDTO> getWindowedAnalytics() {
-        List<WindowAnalyticsDTO> results = new ArrayList<>();
+        Map<Instant, WindowAnalyticsDTO> merged = new TreeMap<>();
+        for (WindowAnalyticsDTO dto : topology.getRecentWindowsSnapshot()) {
+            merged.put(dto.getWindowStart(), dto);
+        }
+
         KafkaStreams kafkaStreams = streamsBuilderFactoryBean.getKafkaStreams();
-        if (kafkaStreams == null || kafkaStreams.state() != KafkaStreams.State.RUNNING) {
-            return results;
-        }
-        try {
-            ReadOnlyWindowStore<String, OrderWindowStats> store = kafkaStreams.store(
-                    StoreQueryParameters.fromNameAndType(
-                            OrderAnalyticsTopology.ANALYTICS_STORE,
-                            QueryableStoreTypes.windowStore()
-                    )
-            );
-            Instant now = Instant.now();
-            Instant from = now.minusSeconds(300); // last 5 minutes of 5-second windows
-            try (WindowStoreIterator<OrderWindowStats> iterator =
-                         store.fetch(OrderAnalyticsTopology.AGGREGATION_KEY, from, now.plusSeconds(5))) {
-                while (iterator.hasNext()) {
-                    var entry = iterator.next();
-                    Instant start = Instant.ofEpochMilli(entry.key);
-                    results.add(WindowAnalyticsDTO.builder()
-                            .windowStart(start)
-                            .windowEnd(start.plusSeconds(5))
-                            .orderCount(entry.value.getOrderCount())
-                            .totalAmount(entry.value.getTotalAmount())
-                            .build());
+        if (kafkaStreams != null && kafkaStreams.state() == KafkaStreams.State.RUNNING) {
+            try {
+                ReadOnlyWindowStore<String, OrderWindowStats> store = kafkaStreams.store(
+                        StoreQueryParameters.fromNameAndType(
+                                OrderAnalyticsTopology.ANALYTICS_STORE,
+                                QueryableStoreTypes.windowStore()
+                        )
+                );
+                Instant now = Instant.now();
+                Instant from = now.minusSeconds(3600);
+                try (WindowStoreIterator<OrderWindowStats> iterator =
+                             store.fetch(OrderAnalyticsTopology.AGGREGATION_KEY, from, now.plusSeconds(10))) {
+                    while (iterator.hasNext()) {
+                        var entry = iterator.next();
+                        Instant start = Instant.ofEpochMilli(entry.key);
+                        merged.put(start, WindowAnalyticsDTO.builder()
+                                .windowStart(start)
+                                .windowEnd(start.plusSeconds(5))
+                                .orderCount(entry.value.getOrderCount())
+                                .totalAmount(entry.value.getTotalAmount())
+                                .build());
+                    }
                 }
+            } catch (Exception ex) {
+                log.warn("State store query warning: {}", ex.getMessage());
             }
-            results.sort(Comparator.comparing(WindowAnalyticsDTO::getWindowStart));
-        } catch (Exception ex) {
-            log.warn("State store query warning: {}", ex.getMessage());
         }
-        return results;
+        return new ArrayList<>(merged.values());
     }
 
     @GetMapping("/summary")

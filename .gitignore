@@ -20,7 +20,8 @@ logs/
 .env
 .env.local
 
-# Keep exam statement PDF ignored or tracked? Let's keep workspace clean from temp runtime files
+# Keep exam statement PDF untracked
+*.pdf
 axon-data/
 kafka-data/
 mysql-data/
