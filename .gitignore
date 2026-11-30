@@ -1,0 +1,26 @@
+# Compiled & Build outputs
+target/
+build/
+dist/
+node_modules/
+*.jar
+*.war
+*.ear
+*.class
+
+# Logs & temporary files
+*.log
+logs/
+.DS_Store
+*.swp
+*.swo
+.idea/
+*.iml
+.vscode/
+.env
+.env.local
+
+# Keep exam statement PDF ignored or tracked? Let's keep workspace clean from temp runtime files
+axon-data/
+kafka-data/
+mysql-data/
