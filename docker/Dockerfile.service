@@ -1,0 +1,20 @@
+FROM maven:3.9.9-eclipse-temurin-21 AS builder
+WORKDIR /workspace
+ARG SERVICE_NAME
+COPY pom.xml .
+COPY common-api common-api
+COPY config-service config-service
+COPY discovery-service discovery-service
+COPY gateway-service gateway-service
+COPY customer-service customer-service
+COPY inventory-service inventory-service
+COPY order-service order-service
+COPY analytics-service analytics-service
+COPY auth-service auth-service
+RUN mvn -pl ${SERVICE_NAME} -am clean package -DskipTests
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+ARG SERVICE_NAME
+COPY --from=builder /workspace/${SERVICE_NAME}/target/${SERVICE_NAME}-1.0.0.jar app.jar
+ENTRYPOINT ["java", "-jar", "app.jar"]

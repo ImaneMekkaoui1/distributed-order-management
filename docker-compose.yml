@@ -1,0 +1,254 @@
+services:
+  # ==================== INFRASTRUCTURE ====================
+  axon-server:
+    image: axoniq/axonserver:2024.2.0-jdk-17
+    container_name: axon-server
+    hostname: axon-server
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    environment:
+      - AXONIQ_AXONSERVER_NAME=axon-server
+      - AXONIQ_AXONSERVER_HOSTNAME=axon-server
+      - AXONIQ_AXONSERVER_STANDALONE=true
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8024/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - orderflow-net
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: kafka-broker
+    hostname: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - orderflow-net
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+    hostname: mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - orderflow-net
+
+  # ==================== TECHNICAL SERVICES ====================
+  config-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: config-service
+    container_name: config-service
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8888/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - orderflow-net
+
+  discovery-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: discovery-service
+    container_name: discovery-service
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8761/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - orderflow-net
+
+  gateway-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: gateway-service
+    container_name: gateway-service
+    ports:
+      - "8080:8080"
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+      config-service:
+        condition: service_healthy
+    environment:
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+      JWT_SECRET: MasterSDIA2026EnsetDistributedOrderManagementSecretKeyForHMAC256!
+    networks:
+      - orderflow-net
+
+  # ==================== SECURITY SERVICE ====================
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: auth-service
+    container_name: auth-service
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+      JWT_SECRET: MasterSDIA2026EnsetDistributedOrderManagementSecretKeyForHMAC256!
+    networks:
+      - orderflow-net
+
+  # ==================== FUNCTIONAL MICROSERVICES ====================
+  customer-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: customer-service
+    container_name: customer-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      axon-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      AXON_SERVER_HOST: axon-server
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+    networks:
+      - orderflow-net
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: inventory-service
+    container_name: inventory-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      axon-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      AXON_SERVER_HOST: axon-server
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+    networks:
+      - orderflow-net
+
+  order-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: order-service
+    container_name: order-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      axon-server:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      discovery-service:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      AXON_SERVER_HOST: axon-server
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+    networks:
+      - orderflow-net
+
+  analytics-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.service
+      args:
+        SERVICE_NAME: analytics-service
+    container_name: analytics-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      kafka:
+        condition: service_started
+      discovery-service:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      EUREKA_URI: http://discovery-service:8761/eureka
+      CONFIG_SERVER_URL: http://config-service:8888
+    networks:
+      - orderflow-net
+
+  # ==================== FRONTEND ====================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: orderflow-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - gateway-service
+    networks:
+      - orderflow-net
+
+networks:
+  orderflow-net:
+    driver: bridge
