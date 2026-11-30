@@ -14,10 +14,10 @@ public class CustomerQueryHandler {
     private final CustomerRepository customerRepository;
 
     @QueryHandler
-    public List<CustomerResponseDTO> handle(GetAllCustomersQuery query) {
-        return customerRepository.findAll().stream()
+    public CustomerListResponse handle(GetAllCustomersQuery query) {
+        return new CustomerListResponse(customerRepository.findAll().stream()
                 .map(this::toDto)
-                .toList();
+                .toList());
     }
 
     @QueryHandler

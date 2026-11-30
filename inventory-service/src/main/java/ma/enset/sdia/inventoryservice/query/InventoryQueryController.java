@@ -19,7 +19,8 @@ public class InventoryQueryController {
     @GetMapping("/categories")
     public CompletableFuture<List<CategoryResponseDTO>> getAllCategories() {
         return queryGateway.query(new GetAllCategoriesQuery(),
-                ResponseTypes.multipleInstancesOf(CategoryResponseDTO.class));
+                        ResponseTypes.instanceOf(CategoryListResponse.class))
+                .thenApply(CategoryListResponse::getItems);
     }
 
     @GetMapping("/categories/{id}")
@@ -31,7 +32,8 @@ public class InventoryQueryController {
     @GetMapping("/products")
     public CompletableFuture<List<ProductResponseDTO>> getAllProducts() {
         return queryGateway.query(new GetAllProductsQuery(),
-                ResponseTypes.multipleInstancesOf(ProductResponseDTO.class));
+                        ResponseTypes.instanceOf(ProductListResponse.class))
+                .thenApply(ProductListResponse::getItems);
     }
 
     @GetMapping("/products/{id}")
@@ -43,6 +45,7 @@ public class InventoryQueryController {
     @GetMapping("/categories/{categoryId}/products")
     public CompletableFuture<List<ProductResponseDTO>> getProductsByCategory(@PathVariable String categoryId) {
         return queryGateway.query(new GetProductsByCategoryQuery(categoryId),
-                ResponseTypes.multipleInstancesOf(ProductResponseDTO.class));
+                        ResponseTypes.instanceOf(ProductListResponse.class))
+                .thenApply(ProductListResponse::getItems);
     }
 }

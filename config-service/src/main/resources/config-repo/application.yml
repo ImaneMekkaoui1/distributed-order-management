@@ -1,3 +1,8 @@
+spring:
+  jackson:
+    serialization:
+      fail-on-empty-beans: false
+
 management:
   endpoints:
     web:
@@ -6,4 +11,5 @@ management:
 
 eureka:
   instance:
-    prefer-ip-address: true
+    prefer-ip-address: ${EUREKA_PREFER_IP:false}
+    hostname: ${EUREKA_HOSTNAME:localhost}

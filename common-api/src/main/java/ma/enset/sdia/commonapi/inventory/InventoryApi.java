@@ -27,7 +27,9 @@ public final class InventoryApi {
     }
 
     @Data @NoArgsConstructor
-    public static class GetAllCategoriesQuery {}
+    public static class GetAllCategoriesQuery {
+        private String scope = "ALL";
+    }
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class GetCategoryByIdQuery {
@@ -39,6 +41,11 @@ public final class InventoryApi {
         private String id;
         private String nom;
         private String description;
+    }
+
+    @Data @NoArgsConstructor @AllArgsConstructor
+    public static class CategoryListResponse {
+        private java.util.List<CategoryResponseDTO> items;
     }
 
     // ===== PRODUCT =====
@@ -112,7 +119,9 @@ public final class InventoryApi {
     }
 
     @Data @NoArgsConstructor
-    public static class GetAllProductsQuery {}
+    public static class GetAllProductsQuery {
+        private String scope = "ALL";
+    }
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class GetProductByIdQuery {
@@ -133,5 +142,10 @@ public final class InventoryApi {
         private ProductStatus etat;
         private String categoryId;
         private String categoryName;
+    }
+
+    @Data @NoArgsConstructor @AllArgsConstructor
+    public static class ProductListResponse {
+        private java.util.List<ProductResponseDTO> items;
     }
 }

@@ -111,6 +111,7 @@ services:
         condition: service_healthy
     environment:
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
       JWT_SECRET: MasterSDIA2026EnsetDistributedOrderManagementSecretKeyForHMAC256!
     networks:
@@ -134,6 +135,7 @@ services:
     environment:
       MYSQL_HOST: mysql
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
       JWT_SECRET: MasterSDIA2026EnsetDistributedOrderManagementSecretKeyForHMAC256!
     networks:
@@ -160,6 +162,7 @@ services:
       MYSQL_HOST: mysql
       AXON_SERVER_HOST: axon-server
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
     networks:
       - orderflow-net
@@ -184,6 +187,7 @@ services:
       MYSQL_HOST: mysql
       AXON_SERVER_HOST: axon-server
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
     networks:
       - orderflow-net
@@ -211,6 +215,7 @@ services:
       AXON_SERVER_HOST: axon-server
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
     networks:
       - orderflow-net
@@ -232,6 +237,7 @@ services:
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       EUREKA_URI: http://discovery-service:8761/eureka
+      EUREKA_PREFER_IP: "true"
       CONFIG_SERVER_URL: http://config-service:8888
     networks:
       - orderflow-net

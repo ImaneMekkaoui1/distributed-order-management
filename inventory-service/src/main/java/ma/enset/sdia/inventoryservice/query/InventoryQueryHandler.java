@@ -15,14 +15,14 @@ public class InventoryQueryHandler {
     private final ProductRepository productRepository;
 
     @QueryHandler
-    public List<CategoryResponseDTO> handle(GetAllCategoriesQuery query) {
-        return categoryRepository.findAll().stream()
+    public CategoryListResponse handle(GetAllCategoriesQuery query) {
+        return new CategoryListResponse(categoryRepository.findAll().stream()
                 .map(c -> CategoryResponseDTO.builder()
                         .id(c.getId())
                         .nom(c.getNom())
                         .description(c.getDescription())
                         .build())
-                .toList();
+                .toList());
     }
 
     @QueryHandler
@@ -37,10 +37,10 @@ public class InventoryQueryHandler {
     }
 
     @QueryHandler
-    public List<ProductResponseDTO> handle(GetAllProductsQuery query) {
-        return productRepository.findAll().stream()
+    public ProductListResponse handle(GetAllProductsQuery query) {
+        return new ProductListResponse(productRepository.findAll().stream()
                 .map(this::toDto)
-                .toList();
+                .toList());
     }
 
     @QueryHandler
@@ -51,10 +51,10 @@ public class InventoryQueryHandler {
     }
 
     @QueryHandler
-    public List<ProductResponseDTO> handle(GetProductsByCategoryQuery query) {
-        return productRepository.findByCategoryId(query.getCategoryId()).stream()
+    public ProductListResponse handle(GetProductsByCategoryQuery query) {
+        return new ProductListResponse(productRepository.findByCategoryId(query.getCategoryId()).stream()
                 .map(this::toDto)
-                .toList();
+                .toList());
     }
 
     private ProductResponseDTO toDto(ProductEntity p) {

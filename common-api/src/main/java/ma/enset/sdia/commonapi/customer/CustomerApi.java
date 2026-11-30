@@ -59,7 +59,9 @@ public final class CustomerApi {
     }
 
     @Data @NoArgsConstructor
-    public static class GetAllCustomersQuery {}
+    public static class GetAllCustomersQuery {
+        private String scope = "ALL";
+    }
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class GetCustomerByIdQuery {
@@ -73,5 +75,10 @@ public final class CustomerApi {
         private String adresse;
         private String email;
         private String telephone;
+    }
+
+    @Data @NoArgsConstructor @AllArgsConstructor
+    public static class CustomerListResponse {
+        private java.util.List<CustomerResponseDTO> items;
     }
 }

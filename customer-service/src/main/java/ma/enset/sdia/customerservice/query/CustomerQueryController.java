@@ -19,7 +19,8 @@ public class CustomerQueryController {
     @GetMapping
     public CompletableFuture<List<CustomerResponseDTO>> getAllCustomers() {
         return queryGateway.query(new GetAllCustomersQuery(),
-                ResponseTypes.multipleInstancesOf(CustomerResponseDTO.class));
+                        ResponseTypes.instanceOf(CustomerListResponse.class))
+                .thenApply(CustomerListResponse::getItems);
     }
 
     @GetMapping("/{id}")

@@ -60,7 +60,9 @@ public final class OrderApi {
     }
 
     @Data @NoArgsConstructor
-    public static class GetAllOrdersQuery {}
+    public static class GetAllOrdersQuery {
+        private String scope = "ALL";
+    }
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class GetOrderByIdQuery {
@@ -82,6 +84,11 @@ public final class OrderApi {
         private OrderStatus statut;
         private double totalAmount;
         private List<OrderLineDTO> orderLines;
+    }
+
+    @Data @NoArgsConstructor @AllArgsConstructor
+    public static class OrderListResponse {
+        private List<OrderResponseDTO> items;
     }
 
     /** Event published to Kafka topic `orders-events` for Real-Time Kafka Streams Analytics */

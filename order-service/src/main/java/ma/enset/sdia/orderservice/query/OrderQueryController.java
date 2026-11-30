@@ -19,7 +19,8 @@ public class OrderQueryController {
     @GetMapping
     public CompletableFuture<List<OrderResponseDTO>> getAllOrders() {
         return queryGateway.query(new GetAllOrdersQuery(),
-                ResponseTypes.multipleInstancesOf(OrderResponseDTO.class));
+                        ResponseTypes.instanceOf(OrderListResponse.class))
+                .thenApply(OrderListResponse::getItems);
     }
 
     @GetMapping("/{id}")
@@ -31,6 +32,7 @@ public class OrderQueryController {
     @GetMapping("/customer/{customerId}")
     public CompletableFuture<List<OrderResponseDTO>> getOrdersByCustomer(@PathVariable String customerId) {
         return queryGateway.query(new GetOrdersByCustomerQuery(customerId),
-                ResponseTypes.multipleInstancesOf(OrderResponseDTO.class));
+                        ResponseTypes.instanceOf(OrderListResponse.class))
+                .thenApply(OrderListResponse::getItems);
     }
 }

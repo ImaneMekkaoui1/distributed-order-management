@@ -14,10 +14,10 @@ public class OrderQueryHandler {
     private final OrderRepository orderRepository;
 
     @QueryHandler
-    public List<OrderResponseDTO> handle(GetAllOrdersQuery query) {
-        return orderRepository.findAll().stream()
+    public OrderListResponse handle(GetAllOrdersQuery query) {
+        return new OrderListResponse(orderRepository.findAll().stream()
                 .map(this::toDto)
-                .toList();
+                .toList());
     }
 
     @QueryHandler
@@ -28,10 +28,10 @@ public class OrderQueryHandler {
     }
 
     @QueryHandler
-    public List<OrderResponseDTO> handle(GetOrdersByCustomerQuery query) {
-        return orderRepository.findByCustomerId(query.getCustomerId()).stream()
+    public OrderListResponse handle(GetOrdersByCustomerQuery query) {
+        return new OrderListResponse(orderRepository.findByCustomerId(query.getCustomerId()).stream()
                 .map(this::toDto)
-                .toList();
+                .toList());
     }
 
     private OrderResponseDTO toDto(OrderEntity order) {
